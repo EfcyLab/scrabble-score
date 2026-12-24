@@ -77,4 +77,4 @@ On an empty grid, play **CHAT** horizontally from H7 to H10. The opening move sh
 
 [Fédération française de Scrabble — Règlement international du Scrabble classique](https://www.ffsc.fr/classique.php?page=reglements), effective September 1, 2026. See section 5 for endgame scoring.
 
-*Every Word Counts is an independent project with no official affiliation with the publishers of Scrabble.*
+*Scrabble score is an independent project with no official affiliation with the publishers of Scrabble.*
