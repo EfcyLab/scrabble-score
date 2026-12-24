@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#104c3c">
+<title>Scores • Carnet de Scrabble</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163d34;--green:#11644e;--line:#deded3;--muted:#60736c}
+body{margin:0;color:var(--ink);background:#f6f4eb;font:16px/1.45 system-ui,sans-serif}
+header{background:radial-gradient(ellipse at top,#206950,#0b4437);color:white;position:relative;overflow:hidden;padding:22px 0 84px}
+.wrap,main{width:min(900px,92%);margin:auto;position:relative}
+.pattern{position:absolute;display:grid;grid-template-columns:repeat(9,43px);gap:3px;transform:rotate(-18deg);left:calc(50% - 800px);top:-50px;opacity:.7;mask-image:linear-gradient(90deg,black,transparent)}
+.pattern:nth-child(2){left:auto;right:calc(50% - 800px);transform:scaleX(-1) rotate(-18deg)}
+.pattern i{height:43px;background:#ffffff20;border-radius:4px;display:grid;place-items:center}
+.pattern .r{background:#e67661}.pattern .b{background:#70bdd4}.pattern .y{background:#efba60}
+nav,.row,.actions,.name{display:flex;align-items:center;justify-content:space-between;gap:10px}
+button,input{font:inherit;color:inherit;border-radius:11px}
+button{cursor:pointer;background:transparent;border:none;font-weight:650;font-size:14px;padding:10px 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover{background:#123d3010}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #d88a26;outline-offset:3px}
+nav button{background:#0d4639b5;border:1px solid #ffffff50}
+nav button:hover{background:#256855}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{text-align:center;margin:15px 0 18px;font:700 clamp(29px,6vw,46px) Arial;color:#382913;display:flex;justify-content:center;gap:.12em}
+h1 span{display:grid;place-items:center;position:relative;width:1.36em;height:1.4em;background:repeating-linear-gradient(3deg,transparent 0 4px,#ac64100a 5px 6px),linear-gradient(135deg,#fff1ce,#edbf7b);border-radius:.15em;box-shadow:inset 1px 2px 2px #fff6db,0 4px #b67c3c,0 7px 8px #06281f9c;text-shadow:0 1px #ffefcc}
+h1 span:nth-child(odd){transform:rotate(-3deg)}h1 span:nth-child(4){transform:rotate(5deg)}
+h1 small{font-size:.28em;position:absolute;bottom:5%;right:7%}
+.subtitle{text-align:center;font-size:12px;letter-spacing:3px;font-weight:650;color:#ffedc8}
+main{margin-top:-56px;padding-bottom:40px}
+#players{display:grid;grid-template-columns:repeat(var(--count),1fr);gap:14px}
+.card,section,dialog{background:#fffefa;border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 12px #39311e08,0 2px 3px #39311e05}
+.card{overflow-wrap:anywhere;padding:18px;text-align:center;min-width:0;border:2px solid #e5e3d8;display:block;width:100%;font-size:16px}
+.card:disabled{opacity:1;cursor:default}.card:hover{background:#fffdf5}
+.card.active{border-color:#16825c;background:#f2fcf5;box-shadow:0 0 0 3px #c6e8d5}
+.name{justify-content:center;gap:8px}
+.name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--color);flex:none}
+.score{font:bold 52px/1.2 Georgia;margin:5px 0;letter-spacing:-1px}
+.tag{font-size:12px;color:var(--muted);font-weight:550}
+.active .tag{color:var(--green);font-weight:750}
+section{margin-top:20px;padding:23px 26px}
+h2{font:bold 25px/1.2 Georgia;margin:0;overflow-wrap:anywhere}
+.eyebrow{font-size:12px;letter-spacing:1.5px;font-weight:750;color:var(--green);margin-bottom:5px}
+.fields{display:grid;grid-template-columns:1fr 145px 155px;align-items:end;gap:14px;margin-top:18px}
+label{display:block;font-size:14px;font-weight:650;min-width:0}
+label span{font-weight:400;color:var(--muted);font-size:13px}
+input{display:block;background:white;padding:10px 14px;border:1px solid #cbd4cd;width:100%;height:50px;margin-top:6px;min-width:0;font-size:17px;font-weight:500}
+#word{text-transform:uppercase}#word::placeholder{text-transform:none}
+.primary{color:white;background:var(--green);min-height:50px;font-size:16px}
+.primary:hover{background:#094635}
+.secondary{border:1px solid #d1d9d2}
+#history{padding:0;overflow:hidden}
+#history>.row{padding:19px 25px}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+th,td{padding:12px 16px;border-top:1px solid #e9e9df;overflow-wrap:anywhere}
+th{background:#f1f3eb;font-size:12px;color:#51665e}
+td:last-child{padding:3px;width:54px}
+td:nth-child(4),th:nth-child(4){text-align:right;font-weight:bold}
+td .dot{margin-right:8px}
+.empty{text-align:center;padding:24px;color:var(--muted);font-size:14px;border-top:1px dashed var(--line)}
+footer{margin-top:13px;color:var(--muted);font-size:13px}
+dialog{color:inherit;width:min(420px,94%);padding:24px}
+dialog::backdrop{background:#092c24aa;backdrop-filter:blur(3px)}
+dialog label{margin:12px 0}
+.actions{margin-top:20px;flex-wrap:wrap}
+.danger{color:#a93528}
+[hidden]{display:none!important}
+@media(max-width:720px){
+.pattern{left:-245px}.pattern:nth-child(2){right:-245px}
+#players{grid-template-columns:repeat(2,1fr);gap:10px}
+.card{padding:12px 6px;font-size:15px}.score{font-size:40px}
+.fields{grid-template-columns:1fr 32%;gap:12px}
+.fields button{grid-column:1/-1}
+section{padding:17px;margin-top:15px}
+h2{font-size:21px}
+#history>.row{padding:14px}
+th,td{font-size:13px;padding:11px 6px}td:last-child{width:38px}
+td button{padding:9px}td .dot{display:none}
+nav button,button{padding:10px;font-size:13px}
+header{padding-top:15px}h1{margin-top:24px}
+footer{font-size:11px}.subtitle{font-size:10px}
+}
+#scan{width:100%;margin-top:16px;background:#e6f4ec;color:#105841;border:1px solid #b6d9c6;min-height:46px}
+#studio{width:min(600px,97vw);padding:16px;max-height:96dvh}
+#studio p{font-size:14px;margin:9px 0}
+#studio .row{flex-wrap:wrap;gap:6px}
+#studio button{padding:9px 11px;min-height:40px}
+#studio .primary{font-size:14px}
+#studio .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+#preview{width:100%;max-height:54dvh;object-fit:contain;display:block;cursor:crosshair;touch-action:manipulation}
+#matrix{display:grid;grid-template-columns:repeat(15,1fr);background:#164d40;gap:1px;border:3px solid #164d40;border-radius:6px;overflow:hidden}
+#matrix button{aspect-ratio:1;border-radius:0;padding:0;min-height:0;min-width:0;font:bold clamp(11px,3.6vw,19px) Arial;background:var(--bg);color:#144334;position:relative}
+#matrix button:focus-visible,#matrix button.chosen{box-shadow:inset 0 0 0 2px #172426;outline:none}
+#matrix button.new{background:#ffcf74;color:#382611}
+#matrix button.old{background:#fff3d4}
+#matrix button.joker{color:#aa1952;text-decoration:underline}
+#matrix button.dim{opacity:.33}
+#matrix button.clearView{background:transparent}
+#matrix.photo{background-size:100% 100%}
+#studio input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle;margin:0}
+#pad{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:8px 0}
+#pad button{padding:0;background:#f8eaca;border-radius:6px;font-size:16px}
+#feedback{background:#f1f3eb;border-radius:10px;padding:10px;overflow-wrap:anywhere}
+#studio .minor{font-size:12px;color:#51665e}
+#studio button:disabled{opacity:.45;cursor:default}
+#studio h2{font-size:21px}
+#compare{width:64px;border-radius:5px}
+#matrix{background-size:100% 100%}
+#studio #review>.row:first-child button{font-size:12px;padding:5px}
+@media(max-width:500px){
+ #studio{padding:10px}
+ #studio p{font-size:13px;margin:6px 0}
+ #studio .minor{font-size:11px}
+ #studio #review>.row:first-child{gap:0}
+ #studio #review>.row:first-child button{padding:3px;font-size:11px}
+ #studio #pad button{min-height:34px}
+ #studio #compare{width:44px}
+ #studio #feedback{padding:7px}
+}
+
+.penalty{padding:12px 0;border-top:1px solid var(--line)}
+.penalty label{margin:0;overflow-wrap:anywhere}
+.penalty output{font-weight:700;font-size:14px;white-space:nowrap}
+.signs{display:grid;grid-template-columns:1fr 1fr minmax(60px,.8fr);gap:6px;margin-top:7px}
+.signs button{border:1px solid #cdcfc8;padding:6px 3px;min-height:46px;font-size:13px}
+.signs button b{font-size:21px}
+.signs button[aria-pressed=true]{background:var(--green);color:white;border-color:transparent}
+.signs .minus[aria-pressed=true]{background:#a43c2b}
+.signs input{margin:0;height:46px;text-align:center;padding:5px;font-weight:650;appearance:textfield}
+.signs input::-webkit-inner-spin-button{appearance:none}
+#body .guide{font-size:14px;color:#455f56}
+@media(max-width:400px){dialog:has(#settings){padding:16px}.signs button{gap:3px;font-size:12px}}
+
+#bag,.files,.directions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#bag{margin:16px 0 -7px;font-size:14px;font-weight:650;text-align:center;padding:5px}
+#bag.exhausted{background:#ffdf99;border-radius:12px;padding:10px}
+#countBag{font-size:13px;text-decoration:underline;padding:6px}
+.files{margin-top:12px}
+.files button{background:#fffefa}
+#studio .directions button{flex:1;min-width:0;padding:6px 3px;border:1px solid #cbd4cd}
+.directions button[aria-pressed=true]{color:white;background:var(--green)}
+#matrix button.chosen{box-shadow:inset 0 0 0 3px #162c63}
+#matrix button.next{box-shadow:inset 0 0 0 2px #2567ae}
+select{display:block;width:100%;margin-top:6px;padding:12px 6px;border:1px solid #cbd4cd;border-radius:10px;background:white;color:var(--ink);font-size:16px}
+.rest{margin:6px 0}.rest input{width:80px;margin:0;height:42px}
+.rest label,.summary span{overflow-wrap:anywhere;min-width:0}
+.summary{background:#eef6ef;padding:12px;border-radius:12px;font-size:14px;overflow-wrap:anywhere}
+.summary b{white-space:nowrap}.summary strong{display:block;margin-top:8px}
+.fields{grid-template-columns:1fr 105px 128px 115px}
+@media(max-width:720px){.fields{grid-template-columns:1fr 1fr}.fields label:first-child{grid-column:1/-1}}
+.entry{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.entry #scan,.entry #direct{margin:0;min-height:46px;padding:8px 5px}
+.entry #direct{background:#e6f4ec;color:#105841;border:1px solid #b6d9c6}
+@media(max-width:410px){.entry #scan svg{display:none}.entry button{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+<div class="pattern" aria-hidden="true"></div><div class="pattern" aria-hidden="true"></div>
+<div class="wrap" style="isolation:isolate">
+<nav><button id="manage" data-icon="people">Joueurs</button><button id="reset" data-icon="plus">Nouvelle partie</button></nav>
+<h1 aria-label="Scores"><span>S<small>1</small></span><span>C<small>3</small></span><span>O<small>1</small></span><span>R<small>1</small></span><span>E<small>1</small></span><span>S<small>1</small></span></h1>
+<div class="subtitle">CARNET DE SCRABBLE</div>
+</div>
+</header>
+<main>
+<div id="players" aria-label="Choisir le joueur"></div>
+<div id="bag"><span id="supply" role="status"></span><button id="countBag">Corriger</button></div>
+<section>
+<form id="turn">
+<div class="row"><div><div class="eyebrow" id="round"></div><h2 id="who"></h2></div><button type="button" class="secondary" id="pass" data-icon="skip">Passer</button></div>
+<div class="entry"><button type="button" id="direct">Saisir sur la grille</button><button type="button" id="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2"/><circle cx="12" cy="13" r="4"/></svg>Scanner le plateau</button></div>
+<div class="fields">
+<label>Mot joué <span>(facultatif)</span><input id="word" maxlength="24" placeholder="Ex. Jardin" autocomplete="off"></label>
+<label>Points<input id="points" required type="number" step="1" min="-9999" max="9999" inputmode="numeric" placeholder="0"></label>
+<label>Lettres posées<input id="used" type="number" inputmode="numeric" min="0" max="7" placeholder="0 à 7" title="Nouvelles lettres uniquement"></label>
+<button class="primary" data-icon="check">Valider</button>
+</div>
+</form>
+<div id="result" hidden><div class="eyebrow">PARTIE TERMINÉE</div><h2 id="winner"></h2></div>
+</section>
+<section id="history">
+<div class="row"><h2>Historique</h2><button id="undo" data-icon="undo">Annuler le coup</button></div>
+<div class="empty" id="empty">Le premier coup apparaîtra ici.</div>
+<table hidden><thead><tr><th>N°</th><th>Joueur</th><th>Mot</th><th>Points</th><th aria-label="Modifier"></th></tr></thead><tbody></tbody></table>
+</section>
+<footer class="row"><span id="status" role="status"></span><button id="finish" data-icon="flag">Fin de partie</button></footer>
+<div class="files"><button id="saveGame" class="secondary">↓ Exporter la partie</button><button id="loadGame" class="secondary">↑ Importer</button><input id="gameFile" type="file" accept=".json,application/json" hidden></div>
+</main>
+<dialog aria-labelledby="title"><form id="settings"><h2 id="title"></h2><div id="body"></div><div class="actions"><button type="button" id="cancel">Annuler</button><button class="primary" id="confirm">Enregistrer</button></div></form></dialog>
+<dialog id="studio" aria-labelledby="scanTitle">
+<div class="row"><h2 id="scanTitle">Lecture du plateau</h2><button id="leave" aria-label="Fermer">✕</button></div>
+<p id="intro"></p>
+<div id="source">
+<div class="tools"><button class="primary" id="snap">Prendre une photo</button><button class="secondary" id="browse">Choisir une image</button></div>
+<input type="file" id="camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="gallery" accept="image/*" hidden>
+<p class="minor">Cadrage automatique par les cases rouges ou le quadrillage 15 × 15. Garde toute la grille dans la photo, avec les lettres à l’endroit.</p>
+<div id="crop" hidden>
+<p id="hint" role="status"></p><canvas id="preview"></canvas>
+<div class="row"><button id="backCorner">↶ Dernier point</button><button id="analyse" class="primary" disabled>Analyser</button></div>
+</div>
+<button id="manualGrid" class="secondary">Saisir sur la grille sans photo</button>
+<p class="minor">Photo traitée sur cet appareil, puis supprimée de la page. Seules les lettres et les données de partie sont sauvegardées.</p>
+</div>
+<div id="review" hidden>
+<div class="row"><button id="again">‹ Reprendre</button><button id="reframe">Recadrer</button><button id="toggle" class="secondary">Voir la photo</button><button id="clearNew">Effacer les ajouts</button></div>
+<div id="matrix"></div>
+<p class="minor">En jaune, les ajouts proposés. Touche une case pour la corriger. Les jokers sont soulignés. Les lettres déjà validées sont verrouillées.</p>
+<div class="row"><canvas width="64" height="64" id="compare"></canvas><b id="coord"></b><label><input id="blank" type="checkbox"> Joker</label></div>
+<div class="directions" role="group" aria-label="Sens de saisie"><button id="horizontal">→ Horizontal</button><button id="vertical">↓ Vertical</button></div>
+<div id="pad"></div>
+<p id="feedback" role="status"></p>
+<div class="row"><button id="abort">Annuler</button><button class="primary" id="commit">Valider</button></div>
+</div>
+</dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const paths={people:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3a4 4 0 0 1 0 8 M18 14q4 1 4 7',plus:'M12 5v14M5 12h14',skip:'M5 5l11 7-11 7zM19 5v14',check:'M4 12l5 5L20 6',undo:'M9 4L3 10l6 6M3 10h11q7 0 7 9',flag:'M5 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0',edit:'M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4'};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
+document.querySelectorAll('.pattern').forEach(p=>{
+ for(let i=0;i<99;i++){
+ const tile=document.createElement('i');
+ tile.className=i%17===2?'r':i%11===5?'b':i%19===4?'y':'';
+ if(tile.className==='r')tile.textContent='★';
+ p.append(tile);
+ }
+});
+const colors=['#12825e','#de7550','#438dc5','#a170b9'];
+const key='carnet.scrabble.photo.v2';
+const fresh=names=>({names,moves:[],current:0,adjust:null});
+let game=fresh(['Joueur 1','Joueur 2']);
+try{const old=JSON.parse(localStorage.getItem(key));if(old?.names?.length>=2&&old.names.length<=4&&Array.isArray(old.moves))game=old}catch{}
+function element(tag,parent,text,cls){
+ const node=document.createElement(tag);
+ if(text!==undefined)node.textContent=text;
+ if(cls)node.className=cls;
+ parent.append(node);return node;
+}
+function render(){
+ showBag();
+ const {names,moves,current,adjust}=game;
+ const totals=names.map((_,i)=>moves.reduce((sum,m)=>sum+(m.id===i?m.points:0),0)+(adjust?.[i]||0));
+ const max=Math.max(...totals);
+ const leaders=names.filter((_,i)=>totals[i]===max);
+ const panel=$('#players');panel.replaceChildren();panel.style.setProperty('--count',names.length);
+ names.forEach((name,i)=>{
+ const active=!adjust&&current===i;
+ const card=element('button',panel,undefined,'card'+(active?' active':''));
+ card.disabled=!!adjust;card.setAttribute('aria-pressed',String(active));card.title=name;
+ const line=element('div',card,undefined,'name');
+ element('span',line,'','dot').style.setProperty('--color',colors[i]);
+ element('b',line,name);
+ element('div',card,totals[i],'score');
+ const count=moves.filter(m=>m.id===i).length;
+ const tag=adjust?'Ajustement '+signed(adjust[i]):active?'À vous de jouer':count+' coup'+(count===1?'':'s');
+ element('div',card,(totals[i]===max&&leaders.length<names.length?'★ ':'')+tag,'tag');
+ card.onclick=()=>{game.current=i;render()};
+ });
+ $('#turn').hidden=!!adjust;$('#result').hidden=!adjust;
+ $('#winner').textContent=(leaders.length>1?'Égalité entre '+leaders.join(' et '):leaders[0]+' remporte la partie')+' avec '+max+' pts';
+ $('#round').textContent='TOUR '+(Math.floor(moves.length/names.length)+1);
+ $('#who').textContent='Au tour de '+names[current];
+ $('#finish').innerHTML=icon('flag')+(adjust?'Reprendre':'Fin de partie');
+ $('#undo').hidden=!moves.length||!!adjust;
+ $('#empty').hidden=!!moves.length;$('table').hidden=!moves.length;
+ const list=$('tbody');list.replaceChildren();
+ for(let i=moves.length-1;i>=0;i--){
+ const m=moves[i],row=element('tr',list);
+ element('td',row,i+1);
+ const cell=element('td',row);
+ element('span',cell,'','dot').style.setProperty('--color',colors[m.id]);
+ cell.append(names[m.id]);
+ element('td',row,m.pass?'Passe':m.word||'—');
+ element('td',row,signed(m.points));
+ const action=element('td',row);
+ if(!adjust){
+ const edit=element('button',action);edit.innerHTML=icon('edit');edit.setAttribute('aria-label','Modifier le coup '+(i+1));edit.onclick=()=>editMove(m);
+ }
+ }
+ try{localStorage.setItem(key,JSON.stringify(game));$('#status').textContent='✓ Partie enregistrée sur cet appareil'}
+ catch{$('#status').textContent='Sauvegarde indisponible. Gardez cette page ouverte.'}
+}
+function signed(n){return n>0?'+'+n:String(n)}
+function play(pass){
+ game.moves.push({used:pass?0:$('#used').value===''?null:Number($('#used').value),id:game.current,word:pass?'':$('#word').value.trim().toUpperCase(),points:pass?0:Number($('#points').value),pass});
+ game.current=(game.current+1)%game.names.length;
+ $('#turn').reset();render();
+}
+$('#turn').onsubmit=e=>{e.preventDefault();play(false)};
+$('#pass').onclick=()=>play(true);
+$('#undo').onclick=()=>{game.current=game.moves.pop().id;render()};
+const dialog=$('dialog'),body=$('#body');
+$('#cancel').onclick=()=>dialog.close();
+function modal(title,action,save){
+ $('#title').textContent=title;body.replaceChildren();$('#confirm').textContent=action;
+ $('#settings').onsubmit=e=>{e.preventDefault();if(save()===false)return;dialog.close();render()};
+ dialog.showModal();
+}
+function field(name,value,numeric=false){
+ const input=element('input',element('label',body,name));
+ if(numeric){input.type='number';input.min=-9999;input.max=9999;input.required=true}
+ else input.maxLength=24;
+ input.value=value;return input;
+}
+function editMove(move){
+ modal('Corriger le coup','Enregistrer',()=>{
+ if(used)move.used=used.value===''?null:Number(used.value);
+ move.word=word.value.trim().toUpperCase();move.points=Number(points.value);move.pass=move.pass&&!move.word&&!move.points;
+ });
+ if(move.board)element('p',body,'Cette correction modifie seulement le libellé et le score. Pour changer les lettres, annule les coups concernés.');
+ const word=field('Mot joué',move.word),points=field('Points',move.points,true);word.maxLength=256;
+ const used=move.board?null:field('Nouvelles lettres posées',move.used??'',true);
+ if(used){used.min=0;used.max=7;used.required=false;used.inputMode='numeric'}
+}
+function configure(reset){
+ const locked=!reset&&(game.moves.length||game.adjust);
+ modal(reset?'Nouvelle partie':'Joueurs',reset?'Commencer':'Enregistrer',()=>{
+ const names=inputs.filter(n=>!n.disabled).map((n,i)=>n.value.trim()||'Joueur '+(i+1));
+ if(reset){game=fresh(names);$('#turn').reset()}
+ else{game.names=names;game.current%=names.length}
+ });
+ if(reset)element('p',body,'Commencer effacera la partie actuelle et son historique.','','');
+ if(locked)element('p',body,'Vous pouvez renommer les joueurs. Pour changer leur nombre, lancez une nouvelle partie.');
+ const inputs=Array.from({length:4},(_,i)=>field('Joueur '+(i+1),game.names[i]||''));
+ let count=game.names.length;
+ const bar=element('div',body,undefined,'row');
+ const minus=element('button',bar,'− Retirer'),plus=element('button',bar,'+ Ajouter');
+ minus.type=plus.type='button';
+ function update(){
+ inputs.forEach((n,i)=>{n.disabled=n.parentElement.hidden=i>=count});
+ minus.hidden=locked||count===2;plus.hidden=locked||count===4;
+ }
+ minus.onclick=()=>{count--;update()};plus.onclick=()=>{count++;update()};update();
+}
+$('#manage').onclick=()=>configure(false);
+$('#reset').onclick=()=>configure(true);
+$('#finish').onclick=()=>{
+ if(game.adjust){game.adjust=null;render();return}
+ settle();
+};
+function manualFinish(){
+ modal('Ajustements manuels','Terminer',()=>{game.adjust=adjustments.map(read=>read())});
+ element('p',body,'Choisis − Retirer ou + Ajouter, puis saisis les points sans signe. Laisse 0 pour conserver le score.','guide');
+ const adjustments=game.names.map((name,i)=>{
+  const total=game.moves.reduce((sum,m)=>sum+(m.id===i?m.points:0),0);
+  const group=element('div',body,undefined,'penalty');
+  const heading=element('div',group,undefined,'row');
+  const label=element('label',heading,name);
+  const previewTotal=element('output',heading);
+  const controls=element('div',group,undefined,'signs');
+  controls.setAttribute('role','group');controls.setAttribute('aria-label',name);
+  const minus=element('button',controls,undefined,'minus');
+  const plus=element('button',controls);
+  minus.type=plus.type='button';
+  element('b',minus,'−');minus.append('Retirer');
+  element('b',plus,'+');plus.append('Ajouter');
+  const input=element('input',controls);
+  input.id=label.htmlFor='amount'+i;
+  input.type='number';input.inputMode='numeric';input.min='-9999';input.max='9999';input.step='1';input.placeholder='0';
+  let sign=-1;
+  const read=()=>sign*Math.abs(Number(input.value));
+  function update(next){
+   sign=next;
+   minus.setAttribute('aria-pressed',String(sign<0));
+   plus.setAttribute('aria-pressed',String(sign>0));
+   const delta=read();
+   previewTotal.textContent=total+(delta<0?' − ':' + ')+Math.abs(delta)+' = '+(total+delta)+' pts';
+  }
+  minus.onclick=()=>update(-1);plus.onclick=()=>update(1);
+  input.oninput=()=>{
+   if(input.valueAsNumber<0){input.value=String(Math.abs(input.valueAsNumber));sign=-1}
+   update(sign);
+  };
+  update(sign);return read;
+ });
+};
+// Rebuild the bag after an undo, correction, board capture or import.
+function bagCount(state){
+ let remaining=102-7*state.names.length;
+ for(const move of state.moves){
+  if(move.board)remaining=Math.max(0,102-7*state.names.length-move.board.filter(Boolean).length);
+  else if(!move.pass&&remaining!==0)remaining=remaining===null||move.used==null?null:Math.max(0,remaining-move.used);
+  if(move.bag!=null)remaining=move.bag;
+ }
+ return remaining;
+}
+function showBag(){
+ const n=bagCount(game);
+ $('#supply').textContent=n===0?'Sac vide · Toutes les lettres ont été piochées':n===null?'Pioche à préciser':n+' lettre'+(n>1?'s':'')+' dans le sac';
+ $('#bag').classList.toggle('exhausted',n===0);
+ $('#countBag').hidden=!game.moves.length||!!game.adjust;
+}
+$('#countBag').onclick=()=>{
+ const move=game.moves.at(-1);
+ modal('Vérifier la pioche','Enregistrer',()=>{
+  if(input.value==='')delete move.bag;
+  else move.bag=Number(input.value);
+ });
+ element('p',body,'Compte les lettres dans le sac après avoir complété les chevalets. Saisis 0 si le sac est vide. Efface la valeur pour revenir au calcul automatique.','guide');
+ const input=field('Lettres dans le sac',move.bag??'',true);
+ input.min=0;input.max=102-7*game.names.length;input.inputMode='numeric';input.required=false;
+ input.placeholder=bagCount(game)??'Nombre réel';
+};
+// A single JSON file contains one game and its board snapshots.
+$('#saveGame').onclick=()=>{
+ const data=JSON.stringify({format:'carnet-1',game});
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ link.download='partie-'+new Date().toISOString().slice(0,19).replaceAll(':','-')+'.json';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+function readGame(raw){
+ const file=JSON.parse(raw),g=file.game;
+ function check(ok){if(!ok)throw Error('Invalid game')}
+ const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+ check(file.format==='carnet-1'&&Array.isArray(g.names)&&integer(g.names.length,2,4));
+ const n=g.names.length;
+ check(g.names.every(s=>typeof s==='string'&&s.trim()&&s.length<=24));
+ check(integer(g.current,0,n-1)&&Array.isArray(g.moves)&&g.moves.length<=5000);
+ check(g.adjust===null||Array.isArray(g.adjust)&&g.adjust.length===n&&g.adjust.every(v=>integer(v,-30000,30000)));
+ const moves=g.moves.map(m=>{
+  check(integer(m.id,0,n-1)&&typeof m.pass==='boolean'&&integer(m.points,-9999,9999)&&typeof m.word==='string'&&m.word.length<=256);
+  check(m.used==null||integer(m.used,0,7));check(m.bag==null||integer(m.bag,0,102-7*n));
+  if(m.board!=null)check(Array.isArray(m.board)&&m.board.length===225&&m.board.every(c=>typeof c==='string'&&/^[a-zA-Z]?$/.test(c))&&m.board.filter(Boolean).length<=102);
+  const {id,pass,points,word,used,board,bag}=m;
+  return {id,pass,points,word,used,board,bag};
+ });
+ return {names:g.names,moves,current:g.current,adjust:g.adjust};
+}
+$('#loadGame').onclick=()=>$('#gameFile').click();
+$('#gameFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value='';
+ try{
+  if(file.size>5000000)throw Error();
+  const next=readGame(await file.text());
+  modal('Importer la partie','Importer',()=>{game=next;$('#turn').reset()});
+  element('p',body,next.names.join(' · '));
+  element('p',body,next.moves.length+' coups · '+(next.adjust?'Partie terminée':'Partie en cours'));
+  element('p',body,'L’import remplacera la partie ouverte. Annule et exporte-la d’abord si tu veux la conserver.');
+ }catch{alert('Fichier de partie invalide ou trop volumineux. La partie ouverte est conservée.')}
+};
+function settle(){
+ modal('Fin de partie','Terminer',()=>{
+  if(mode.value==='manual'){manualFinish();return false}
+  game.adjust=calculate();
+ });
+ const label=element('label',body,'Qui a vidé son chevalet, sac vide ?');
+ const mode=element('select',label);mode.id='finisher';mode.required=true;
+ mode.add(new Option('Choisir un joueur ou un autre mode',''));
+ game.names.forEach((name,i)=>mode.add(new Option(name,String(i))));
+ mode.add(new Option('Personne · partie bloquée','blocked'));
+ mode.add(new Option('Ajustements manuels (− / +)','manual'));
+ const note=element('p',body,'','guide');
+ const area=element('div',body);
+ const inputs=game.names.map((name,i)=>{
+  const row=element('div',area,undefined,'row rest');
+  const label=element('label',row,name);
+  const input=element('input',row);
+  input.id=label.htmlFor='rack'+i;input.type='number';input.inputMode='numeric';
+  input.min=0;input.max=70;input.placeholder='0';input.oninput=refresh;
+  return input;
+ });
+ const summary=element('div',body,undefined,'summary');summary.setAttribute('aria-live','polite');
+ function calculate(){
+  const changes=inputs.map(el=>el.disabled?0:-Number(el.value));
+  if(mode.value!==''&&mode.value!=='blocked'&&mode.value!=='manual')changes[Number(mode.value)]=-changes.reduce((a,b)=>a+b,0);
+  return changes;
+ }
+ function refresh(){
+  const manual=mode.value==='manual';
+  $('#confirm').textContent=manual?'Continuer':'Terminer';
+  note.textContent=manual?'Choisis les bonus ou pénalités de chaque joueur à l’étape suivante.':'Saisis la valeur en points des lettres restantes de chaque joueur. '+(mode.value==='blocked'?'Chacun perd ces points.':'Le joueur qui a terminé récupère la somme des points retirés aux autres.');
+  area.hidden=summary.hidden=!mode.value||manual;
+  inputs.forEach((el,i)=>el.disabled=el.parentNode.hidden=manual||String(i)===mode.value);
+  summary.replaceChildren();if(area.hidden)return;
+  const changes=calculate();
+  const totals=game.names.map((name,i)=>{
+   const base=game.moves.reduce((s,m)=>s+(m.id===i?m.points:0),0),d=changes[i];
+   const row=element('div',summary,undefined,'row');
+   element('span',row,name);element('b',row,base+(d<0?' − ':' + ')+Math.abs(d)+' = '+(base+d));
+   return base+d;
+  });
+  const leaders=game.names.filter((_,i)=>totals[i]===Math.max(...totals));
+  element('strong',summary,(leaders.length>1?'Égalité · ':'Victoire · ')+leaders.join(' et '));
+ }
+ mode.onchange=refresh;refresh();
+}
+
+render();
+// Board coordinates run from 0 to 224. Lowercase letters represent blanks.
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const values=[1,3,3,2,1,4,2,4,1,8,10,1,2,1,1,3,8,1,1,1,1,4,10,10,10,10];
+const premiums=Array(225).fill('');
+for(const [kind,squares] of Object.entries({
+ TW:'A1 A8 A15 H1 H15 O1 O8 O15',
+ DW:'B2 C3 D4 E5 H8 K11 L12 M13 N14 B14 C13 D12 E11 K5 L4 M3 N2',
+ TL:'B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10',
+ DL:'A4 A12 C7 C9 D1 D8 D15 G3 G7 G9 G13 H4 H12 I3 I7 I9 I13 L1 L8 L15 M7 M9 O4 O12'
+})){
+ for(const pos of squares.split(' '))premiums[alphabet.indexOf(pos[0])*15+Number(pos.slice(1))-1]=kind;
+}
+const labelAt=i=>alphabet[Math.floor(i/15)]+(i%15+1);
+const emptyBoard=()=>Array(225).fill('');
+function step(i,d){
+ const j=i+d;
+ return j<0||j>=225||(Math.abs(d)===1&&Math.floor(i/15)!==Math.floor(j/15))?-1:j;
+}
+// Score each distinct word that crosses at least one new tile.
+function evaluateBoard(old,board){
+ const added=board.map((c,i)=>c&&!old[i]?i:-1).filter(i=>i>=0);
+ const fail=error=>({error});
+ if(!added.length)return fail('Sélectionne une case et indique les lettres posées.');
+ if(added.length>7)return fail('Plus de sept ajouts. Retire les détections incorrectes.');
+ if(board.includes('?'))return fail('Précise les lettres marquées « ? » ou efface les cases vides.');
+ if(board.filter(c=>c&&c!==c.toUpperCase()).length>2)return fail('Deux jokers maximum.');
+ const first=added[0],last=added.at(-1),horizontal=Math.floor(first/15)===Math.floor(last/15);
+ if(!horizontal&&!added.every(i=>i%15===first%15))return fail('Aligne les ajouts sur une seule ligne ou colonne.');
+ for(let i=first;i<=last;i+=horizontal?1:15)if(!board[i])return fail('Il manque une lettre en '+labelAt(i)+'.');
+ if(!old.some(Boolean)){
+  if(!board[112]||added.length<2)return fail('Le premier mot doit couvrir H8 (★) et comporter au moins deux lettres.');
+ }else if(!added.some(i=>[1,-1,15,-15].some(d=>old[step(i,d)])))return fail('Relie les nouvelles lettres au plateau existant.');
+ const words=[],seen=new Set();
+ for(const d of horizontal?[1,15]:[15,1])for(const i of added){
+  let start=i;
+  while(board[step(start,-d)])start=step(start,-d);
+  if(!board[step(start,d)]||seen.has(start+'/'+d))continue;
+  seen.add(start+'/'+d);
+  let name='',sum=0,multiplier=1;
+  for(let j=start;board[j];j=step(j,d)){
+   const ch=board[j],bonus=old[j]?'':premiums[j];
+   name+=ch.toUpperCase();
+   sum+=(values[alphabet.indexOf(ch)]||0)*(bonus==='DL'?2:bonus==='TL'?3:1);
+   multiplier*=bonus==='DW'?2:bonus==='TW'?3:1;
+  }
+  words.push({name,points:sum*multiplier});
+ }
+ const bonus=added.length===7?50:0;
+ const points=words.reduce((total,w)=>total+w.points,bonus);
+ return {word:words.map(w=>w.name).join(' + '),points,detail:words.map(w=>w.name+' · '+w.points).join('  +  ')+(bonus?' + prime de 50':'')};
+}
+const studio=$('#studio'),preview=$('#preview'),surface=document.createElement('canvas');
+const ctx=surface.getContext('2d',{willReadFrequently:true});
+let oldBoard,draft,baseline,selection,axis,imageData,corners,hasPhoto,showImage,score;
+function releasePhoto(){
+ imageData=null;preview.width=surface.width=0;
+ $('#matrix').style.backgroundImage='';$('#compare').width=64;
+ $('#camera').value=$('#gallery').value='';
+}
+studio.onclose=releasePhoto;
+$('#leave').onclick=$('#abort').onclick=()=>studio.close();
+$('#direct').onclick=()=>{$('#scan').click();$('#manualGrid').click()};
+$('#scan').onclick=()=>{
+ const previous=game.moves.slice().reverse().find(m=>m.board||!m.pass);
+ baseline=!!previous&&!previous.board;
+ oldBoard=previous?.board?.slice()||emptyBoard();
+ $('#intro').textContent=baseline?'Un coup manuel a été enregistré. Reconstitue le plateau AVANT le prochain coup. Cette étape ne rapporte aucun point.':'Tour de '+game.names[game.current]+'. Photographie toute la grille après la pose, dans le même sens à chaque tour, lettres à l’endroit.';
+ resetPhoto();studio.showModal();
+};
+function resetPhoto(){
+ releasePhoto();hasPhoto=false;$('#source').hidden=false;$('#crop').hidden=$('#review').hidden=true;
+ $('#scanTitle').textContent=baseline?'Référence du plateau':'Lecture du plateau';
+}
+$('#again').onclick=resetPhoto;
+$('#reframe').onclick=()=>{
+ corners=[];hasPhoto=false;$('#source').hidden=false;$('#review').hidden=true;
+ $('#intro').textContent='Cadrage manuel de la même photo.';
+ drawCorners();studio.scrollTop=0;
+};
+$('#snap').onclick=()=>$('#camera').click();
+$('#browse').onclick=()=>$('#gallery').click();
+$('#manualGrid').onclick=()=>{draft=oldBoard.slice();review()};
+$('#camera').onchange=$('#gallery').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const bitmap=await createImageBitmap(file);
+  if(!studio.open){bitmap.close();return}
+  const scale=Math.min(1,2100/Math.max(bitmap.width,bitmap.height));
+  preview.width=Math.round(bitmap.width*scale);preview.height=Math.round(bitmap.height*scale);
+  const c=preview.getContext('2d',{willReadFrequently:true});
+  c.drawImage(bitmap,0,0,preview.width,preview.height);bitmap.close();
+  imageData=c.getImageData(0,0,preview.width,preview.height);corners=[];
+  $('#crop').hidden=false;
+  const detection=locateBoard(imageData) || locateGrid(imageData);
+  if(detection){
+   corners=detection.bounds;
+   drawCorners();$('#analyse').click();
+   $('#intro').textContent=(detection.grid?'Grille 15 × 15 · '+detection.vertical+'/16 lignes verticales et '+detection.horizontal+'/16 horizontales détectées. ':'Cadrage automatique · '+detection.count+'/8 cases rouges. ')+$('#intro').textContent;
+  }else{
+   drawCorners();
+   $('#hint').textContent='Quadrillage ou repères insuffisamment visibles. Reprends la photo ou indique les quatre coins en commençant en haut à gauche.';
+  }
+ }catch{alert('Image illisible. Essaie une photo JPEG ou PNG.')}
+ e.target.value='';
+};
+// Reference coordinates are tile centers, in units of seven cells.
+const anchors=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]];
+const outside=[0,2,4,6].map(i=>anchors[i].map(v=>v*15/14));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function project(h,[x,y]){
+ const w=1+h[6]*x+h[7]*y;
+ return [(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];
+}
+// Least-squares homography fitted to four or more corresponding points.
+function fit(matches){
+ const m=Array.from({length:8},()=>new Float64Array(9));
+ for(const [[x,y],[u,v]] of matches){
+  for(const row of [[x,y,1,0,0,0,-x*u,-y*u,u],[0,0,0,x,y,1,-x*v,-y*v,v]]){
+   for(let i=0;i<8;i++)if(row[i])for(let j=0;j<9;j++)m[i][j]+=row[i]*row[j];
+  }
+ }
+ for(let i=0;i<8;i++){
+  let best=i;
+  for(let k=i+1;k<8;k++)if(Math.abs(m[k][i])>Math.abs(m[best][i]))best=k;
+  [m[i],m[best]]=[m[best],m[i]];
+  const divisor=m[i][i];if(Math.abs(divisor)<1e-8)return null;
+  for(let j=i;j<9;j++)m[i][j]/=divisor;
+  for(let k=0;k<8;k++)if(k!==i){
+   const f=m[k][i];for(let j=i;j<9;j++)m[k][j]-=f*m[i][j];
+  }
+ }
+ return m.map(row=>row[8]);
+}
+// Segment red regions at reduced resolution. Reject thin lines and large objects.
+function findMarkers(frame){
+ const {width:w,height:h,data}=frame;
+ const stride=Math.max(1,Math.ceil(Math.max(w,h)/1050)),W=Math.ceil(w/stride),H=Math.ceil(h/stride);
+ const red=new Uint8Array(W*H),queue=new Int32Array(W*H),found=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const n=4*(y*w+x)*stride,r=data[n],g=data[n+1],b=data[n+2];
+  if(r>65&&r-g>32&&r-b>25&&g<r*.72&&b<r*.79)red[y*W+x]=1;
+ }
+ const dim=Math.min(W,H);
+ for(let i=0;i<red.length;i++)if(red[i]){
+  let length=1,left=W,right=0,top=H,bottom=0,sat=0;
+  queue[0]=i;red[i]=0;
+  for(let j=0;j<length;j++){
+   const k=queue[j],x=k%W,y=Math.floor(k/W),n=(y*w+x)*stride*4;
+   sat+=1-data[n+1]/data[n];
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+   for(const next of [k-W,k+W,x?k-1:-1,x+1<W?k+1:-1])if(red[next]){
+    queue[length++]=next;red[next]=0;
+   }
+  }
+  const dx=right-left+1,dy=bottom-top+1,fill=length/(dx*dy);
+  if(Math.min(dx,dy)<Math.max(5,dim/65)||Math.max(dx,dy)>dim/7||dx/dy<.43||dx/dy>2.3||fill<.29)continue;
+  found.push([(left+right+1)*stride/2,(top+bottom+1)*stride/2,Math.sqrt(dx*dy)*stride,sat/length*Math.sqrt(fill)*Math.min(1,dx*26/dim)]);
+ }
+ return found.sort((a,b)=>b[3]-a[3]).slice(0,16);
+}
+function locateBoard(frame){
+ const marks=findMarkers(frame),dim=Math.min(frame.width,frame.height);
+ if(marks.length<5)return null;
+ let best=null,quality=0;
+ // Match a non-degenerate subset, allowing covered corners and unrelated red objects.
+ const options=anchors.map(([x,y],i)=>marks.filter(([u,v])=>{
+  const a=u/frame.width,b=v/frame.height;
+  return (x===0||x<0&&a<.62||x>0&&a>.38)&&(y===0||y<0&&b<.62||y>0&&b>.38);
+ }));
+ function test(pairs){
+  const h=fit(pairs);
+  if(!h||Math.abs(h[6])+Math.abs(h[7])>.42)return;
+  const quad=outside.map(p=>project(h,p));
+  if(quad.some(([x,y])=>!(x>=-dim*.025&&y>=-dim*.025&&x<=frame.width+dim*.025&&y<=frame.height+dim*.025)))return;
+  const ratio=(dist(quad[0],quad[1])+dist(quad[2],quad[3]))/(dist(quad[0],quad[3])+dist(quad[1],quad[2]));
+  if(ratio<.65||ratio>1.54)return;
+  const unit=quad.reduce((s,p,i)=>s+dist(p,quad[(i+1)%4]),0)/60;
+  if(unit<dim/40||unit>dim/11)return;
+  const matches=[];let value=0;
+  for(const a of anchors){
+   const predicted=project(h,a);
+   let near=null,delta=.37*unit;
+   for(const mark of marks){
+    const d=dist(mark,predicted);
+    if(d<delta&&mark[2]>unit*.46&&mark[2]<unit*2){near=mark;delta=d}
+   }
+   if(near){matches.push([a,near]);value+=1-.25*delta/unit+.1*near[3]}
+  }
+  if(matches.length<5||value<quality-.15)return;
+  // The center may be covered. Only use its pink/red color as supporting evidence.
+  const [cx,cy]=project(h,[0,0]);let pink=0;
+  for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
+   const n=(Math.floor(cy+y*unit*.14)*frame.width+Math.floor(cx+x*unit*.14))*4;
+   if(frame.data[n]-frame.data[n+1]>35&&frame.data[n+2]>frame.data[n+1]*.85)pink++;
+  }
+  if(pink>=10)value+=.12;
+  if(value<=quality)return;
+  const refined=fit(matches);if(!refined)return;
+  const bounds=outside.map(p=>project(refined,p));
+  quality=value;best={bounds,count:matches.length};
+ }
+ function search(start,pairs){
+  if(pairs.length===4){test(pairs);return}
+  for(let i=start;i<=4+pairs.length;i++){
+   const a=anchors[i];
+   if(pairs.length>=2&&pairs.some(([p],j)=>pairs.slice(j+1).some(([q])=>(p[0]-a[0])*(q[1]-a[1])===(q[0]-a[0])*(p[1]-a[1]))))continue;
+   for(const mark of options[i]){
+    if(!pairs.every(([b,other])=>{
+     const x=a[0]-b[0],y=a[1]-b[1],u=mark[0]-other[0],v=mark[1]-other[1];
+     const size=dist(mark,other)/(7*dist(a,b));
+     return size>dim/48&&size<dim/9&&size>Math.max(mark[2],other[2])*.46&&size<Math.min(mark[2],other[2])*1.8&&x*u+y*v>1.25*Math.abs(x*v-y*u);
+    }))continue;
+    pairs.push([a,mark]);search(i+1,pairs);pairs.pop();
+   }
+  }
+ }
+ search(0,[]);
+ return best;
+}
+
+// Recover two pencils of lines without using any color information.
+function traceLines(gray,w,h,vertical){
+ const size=vertical?w:h,span=vertical?h:w,dim=Math.min(w,h);
+ const across=vertical?1:w,along=vertical?w:1;
+ const xs=[],ys=[],weights=[];
+ // Thin grooves, bright rulings and high-contrast tile edges.
+ for(let y=0;y<span;y++){
+  for(let x=2;x<size-2;x++){
+   const n=y*along+x*across,v=gray[n],l=gray[n-2*across],r=gray[n+2*across];
+   const a=l-v,b=r-v;
+   const ridge=a*b>0?Math.min(Math.abs(a),Math.abs(b)):0;
+   const weight=Math.max(ridge,.33*Math.abs(gray[n-across]-gray[n+across]));
+   if(weight<13)continue;
+   xs.push(x);ys.push(y-span/2);weights.push(Math.min(1,weight/45));
+  }
+ }
+ if(!xs.length||xs.length>w*h*.42)return [];
+ const peaks=[],buffer=new Float32Array(size);
+ // Accumulate votes for lines x = position + slope * (y - span/2).
+ for(let t=-125;t<=125;t++){
+  const slope=t*.004;buffer.fill(0);
+  for(let k=0;k<xs.length;k++){
+   const at=Math.round(xs[k]-slope*ys[k]);
+   if(at>=0&&at<size)buffer[at]+=weights[k];
+  }
+  let last=0,current=0;
+  for(let j=1;j<size-1;j++){
+   const next=buffer[j-1]+buffer[j]*1.4+buffer[j+1];
+   if(current>dim*.16&&current>last&&current>=next){
+    peaks.push({p:j-1,s:slope,v:current});
+   }
+   last=current;current=next;
+  }
+ }
+ peaks.sort((a,b)=>b.v-a.v);
+ const lines=[];
+ for(const line of peaks){
+  if(line.v<peaks[0].v*.13)break;
+  if(lines.every(other=>Math.abs(line.p-other.p)>Math.max(5,dim/95))){
+   lines.push(line);if(lines.length===38)break;
+  }
+ }
+ return lines.sort((a,b)=>a.p-b.p);
+}
+// Fit a projected arithmetic sequence of 16 boundaries. Missing lines may
+// be inferred, but require strong support across both halves of each axis.
+function matchAxis(lines,size,dim){
+ if(lines.length<11)return null;
+ let best=null,highest=0;
+ const peak=Math.max(...lines.map(l=>l.v));
+ for(let i=0;i<lines.length-9;i++)for(let j=i+9;j<lines.length;j++){
+  const a=lines[i],b=lines[j],width=b.p-a.p;
+  if(width<dim*.32||width>dim*1.12||Math.abs(b.s-a.s)>.54)continue;
+  for(let first=0;first<=1;first++)for(let last=14;last<=15;last++){
+   if(last-first>j-i+5)continue;
+   const interval=last-first;
+   for(let m=i+1;m<j;m++){
+    const ratio=(lines[m].p-a.p)/width;
+    if(ratio<.26||ratio>.74)continue;
+    for(let mid=6;mid<=9;mid++){
+     const u=(mid-first)/interval;
+     const q=(ratio-u)/(u*(1-ratio));
+     if(q<-.32||q>.48)continue;
+     const pred=k=>{
+      const t=(k-first)/interval;
+      return a.p+width*t*(1+q)/(1+q*t);
+     };
+     if(pred(0)<-3||pred(15)>size+3)continue;
+     let value=0,index=0;const hit=[];
+     for(let k=0;k<=15;k++){
+      const x=pred(k);
+      while(index+1<lines.length&&lines[index+1].p<=x)index++;
+      let line=lines[index];
+      if(lines[index+1]&&Math.abs(lines[index+1].p-x)<Math.abs(line.p-x))line=lines[index+1];
+      const err=Math.abs(line.p-x),angle=Math.abs(line.s-a.s-(b.s-a.s)*(x-a.p)/width);
+      const tol=Math.max(2.5,(pred(k+1)-x)*.13);
+      if(err>tol||angle>.025)continue;
+      hit.push([k,line]);
+      value+=1+.42*line.v/peak-.24*err/tol-.2*angle/.025;
+     }
+     if(hit.length<11||value<=highest)continue;
+     // Regress the projective spacing and line slopes against all inliers.
+     const mat=Array.from({length:3},()=>[0,0,0,0]);
+     let sx=0,sy=0,sxx=0,sxy=0;
+     for(const [k,line] of hit){
+      const x=line.p/size,t=k/15,row=[1,t,-x*t,x];
+      for(let r=0;r<3;r++)for(let c=0;c<4;c++)mat[r][c]+=row[r]*row[c];
+      sx+=x;sy+=line.s;sxx+=x*x;sxy+=x*line.s;
+     }
+     for(let r=0;r<3;r++){
+      const divisor=mat[r][r];
+      for(let c=r;c<4;c++)mat[r][c]/=divisor;
+      for(let z=0;z<3;z++)if(z!==r){
+       const factor=mat[z][r];for(let c=r;c<4;c++)mat[z][c]-=factor*mat[r][c];
+      }
+     }
+     const n=hit.length,grad=(n*sxy-sx*sy)/(n*sxx-sx*sx);
+     const edges=Array.from({length:16},(_,k)=>{
+      const t=k/15,x=(mat[0][3]+t*mat[1][3])/(1+t*mat[2][3]);
+      return {p:x*size,s:sy/n+grad*(x-sx/n)};
+     });
+     highest=value;best={edges,count:n};
+    }
+   }
+  }
+ }
+ return best;
+}
+function locateGrid(frame){
+ const scale=Math.min(1,900/Math.max(frame.width,frame.height));
+ const canvas=document.createElement('canvas'),w=canvas.width=Math.round(frame.width*scale),h=canvas.height=Math.round(frame.height*scale);
+ const c=canvas.getContext('2d');c.drawImage(preview,0,0,w,h);
+ const pixels=c.getImageData(0,0,w,h).data,gray=new Uint8Array(w*h);
+ for(let i=0;i<gray.length;i++)gray[i]=(pixels[i*4]*3+pixels[i*4+1]*6+pixels[i*4+2])/10;
+ const dim=Math.min(w,h);
+ const x=matchAxis(traceLines(gray,w,h,true),w,dim),y=matchAxis(traceLines(gray,w,h,false),h,dim);
+ if(!x||!y)return null;
+ function cross(i,j){
+  const a=x.edges[i],b=y.edges[j];
+  const u=(a.p-w/2+a.s*(b.p-h/2))/(1-a.s*b.s);
+  return [(u+w/2)*frame.width/w,(b.p+b.s*u)*frame.height/h];
+ }
+ const bounds=[cross(0,0),cross(15,0),cross(15,15),cross(0,15)];
+ if(bounds.some(([u,v])=>!(u>=-frame.width*.025&&v>=-frame.height*.025&&u<=frame.width*1.025&&v<=frame.height*1.025)))return null;
+ const ratio=(dist(bounds[0],bounds[1])+dist(bounds[2],bounds[3]))/(dist(bounds[0],bounds[3])+dist(bounds[1],bounds[2]));
+ if(ratio<.62||ratio>1.62)return null;
+ // Both fitted families must agree with a single perspective transform.
+ const hFit=fit(outside.map((p,i)=>[p,bounds[i]]));
+ if(!hFit)return null;
+ for(let i=0;i<=15;i++)for(const j of [0,7,15]){
+  for(const [r,s] of [[i,j],[j,i]]){
+   const target=project(hFit,[(r-7.5)/7,(s-7.5)/7]);
+   if(dist(cross(r,s),target)>dim*.012/scale)return null;
+  }
+ }
+ return {bounds,grid:true,vertical:x.count,horizontal:y.count};
+}
+
+function drawCorners(){
+ const c=preview.getContext('2d'),size=preview.width/110;
+ c.putImageData(imageData,0,0);c.lineWidth=size*.6;c.strokeStyle='#ffb322';c.fillStyle='#ffb322';
+ c.beginPath();for(const [x,y] of corners)c.lineTo(x,y);
+ if(corners.length===4)c.closePath();c.stroke();
+ for(const [x,y] of corners){c.beginPath();c.arc(x,y,size,0,7);c.fill()}
+ $('#hint').textContent=corners.length===4?'Vérifie que le contour suit les bords des 225 cases.':'Touche le coin '+['supérieur gauche','supérieur droit','inférieur droit','inférieur gauche'][corners.length]+' de la grille, sans la bordure ('+(corners.length+1)+'/4).';
+ $('#analyse').disabled=corners.length!==4;
+}
+preview.onclick=e=>{
+ if(corners.length>=4)return;
+ const r=preview.getBoundingClientRect(),s=Math.min(r.width/preview.width,r.height/preview.height);
+ const x=(e.clientX-r.left-r.width/2)/s+preview.width/2,y=(e.clientY-r.top-r.height/2)/s+preview.height/2;
+ if(x>=0&&y>=0&&x<=preview.width&&y<=preview.height){corners.push([x,y]);drawCorners()}
+};
+$('#backCorner').onclick=()=>{corners.pop();drawCorners()};
+// Inverse projective mapping from the unit square into the selected quadrilateral.
+function rectify(){
+ const [[a,b],[c,d],[e,f],[g,h]]=corners;
+ for(let i=0;i<4;i++){
+  const [x,y]=corners[i],[u,v]=corners[(i+1)%4],[r,s]=corners[(i+2)%4];
+  if((u-x)*(s-y)-(v-y)*(r-x)<100)return false;
+ }
+ const det=(c-e)*(h-f)-(g-e)*(d-f);
+ const p=((a-c+e-g)*(h-f)-(b-d+f-h)*(g-e))/det;
+ const q=((c-e)*(b-d+f-h)-(d-f)*(a-c+e-g))/det;
+ surface.width=surface.height=960;
+ const out=ctx.createImageData(960,960),src=new Uint32Array(imageData.data.buffer),dst=new Uint32Array(out.data.buffer);
+ for(let y=0;y<960;y++)for(let x=0;x<960;x++){
+  const u=(x+.5)/960,v=(y+.5)/960,k=1+p*u+q*v;
+  const sx=Math.min(imageData.width-1,Math.max(0,Math.floor((a+(c-a+c*p)*u+(g-a+g*q)*v)/k)));
+  const sy=Math.min(imageData.height-1,Math.max(0,Math.floor((b+(d-b+d*p)*u+(h-b+h*q)*v)/k)));
+  dst[y*960+x]=src[sy*imageData.width+sx];
+ }
+ ctx.putImageData(out,0,0);return true;
+}
+// Extract the largest connected dark glyph, ignoring the small point value.
+function glyph(data){
+ const mask=new Uint8Array(4096);
+ let light=0,count=0,neutral=0;
+ for(let y=6;y<58;y++)for(let x=6;x<58;x++){
+  const n=4*(y*64+x),r=data[n],g=data[n+1],b=data[n+2];
+  if(r+8>=g&&r+10>=b&&g>=r*.67&&b>=r*.39&&r>92){neutral++;light+=r+g+b}
+  count++;
+ }
+ if(neutral<count*.46)return null;
+ const threshold=light/neutral*.57;
+ for(let y=6;y<58;y++)for(let x=6;x<58;x++){
+  const i=y*64+x,n=i*4;
+  if(data[n]+data[n+1]+data[n+2]<threshold)mask[i]=1;
+ }
+ let best=[];
+ for(let i=0;i<4096;i++)if(mask[i]){
+  const area=[i];mask[i]=0;
+  for(let j=0;j<area.length;j++)for(const d of [1,-1,64,-64]){
+   const k=area[j]+d;if(mask[k]){mask[k]=0;area.push(k)}
+  }
+  if(area.length>best.length)best=area;
+ }
+ if(best.length<35)return null;
+ const xs=best.map(i=>i%64),ys=best.map(i=>i>>6);
+ const left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left+1,height=Math.max(...ys)-top+1;
+ if(height<15||height>49||width>50)return null;
+ const bins=new Float32Array(144);
+ for(let i=0;i<best.length;i++)bins[Math.floor(12*(ys[i]-top)/height)*12+Math.floor(12*(xs[i]-left)/width)]++;
+ const norm=Math.hypot(...bins);
+ return {shape:bins.map(v=>v/norm),ratio:width/height};
+}
+let templates;
+function makeTemplates(){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+ const c=canvas.getContext('2d',{willReadFrequently:true}),list=[];
+ for(const font of ['bold 44px Arial','44px Arial','bold 44px Georgia','bold 44px sans-serif'])for(const ch of alphabet){
+  c.fillStyle='white';c.fillRect(0,0,64,64);c.font=font;c.textAlign='center';c.fillStyle='black';c.fillText(ch,32,47);
+  const sample=glyph(c.getImageData(0,0,64,64).data);
+  if(sample)list.push({...sample,ch});
+ }
+ return list;
+}
+function recognize(sample){
+ let best=.66,letter='?';
+ for(const ref of templates){
+  let similarity=-.16*Math.abs(ref.ratio-sample.ratio);
+  for(let j=0;j<144;j++)similarity+=sample.shape[j]*ref.shape[j];
+  if(similarity>best){best=similarity;letter=ref.ch}
+ }
+ return letter;
+}
+$('#analyse').onclick=()=>{
+ if(!rectify()){alert('Indique les coins dans l’ordre demandé, en partant du haut à gauche.');return}
+ templates??=makeTemplates();hasPhoto=true;
+ draft=oldBoard.map((ch,i)=>{
+  if(ch)return ch;
+  const sample=glyph(ctx.getImageData(i%15*64,Math.floor(i/15)*64,64,64).data);
+  return sample?recognize(sample):'';
+ });
+ review();
+};
+const backgrounds={'':'#cde3cd',DL:'#97d5ea',TL:'#5cadd3',DW:'#f4b4ac',TW:'#e97b67'};
+const cells=Array.from({length:225},(_,i)=>{
+ const b=element('button',$('#matrix'));b.style.setProperty('--bg',backgrounds[premiums[i]]);
+ b.onclick=()=>{selection=i;showImage=false;paint()};return b;
+});
+function review(){
+ $('#source').hidden=true;$('#review').hidden=false;
+ $('#review .minor').hidden=!hasPhoto;
+ $('#intro').textContent=baseline?'Vérifie toutes les lettres du plateau de référence. Aucun point ne sera ajouté.':!hasPhoto?'Choisis le sens et touche la première case. La case suivante est encadrée en bleu.':'Vérifie les lettres proposées pour '+game.names[game.current]+'. Ajoute les jokers manquants et indique la lettre représentée.';
+ $('#reframe').hidden=$('#toggle').hidden=$('#compare').hidden=!hasPhoto;
+ $('#matrix').style.backgroundImage='';
+ selection=draft.findIndex(v=>v==='?');
+ if(selection<0)selection=draft.findIndex((v,i)=>v&&!oldBoard[i]);
+ if(selection<0)selection=oldBoard[112]?Math.max(0,draft.findIndex(c=>!c)):112;
+ axis=1;showImage=false;paint();studio.scrollTop=0;
+}
+function paint(){
+ $('#matrix').style.backgroundImage=showImage?'url('+surface.toDataURL('image/jpeg',.9)+')':'';
+ cells.forEach((b,i)=>{
+  b.className=(showImage?'clearView':oldBoard[i]?'old':draft[i]?'new':'')+(selection===i?' chosen':'')+(draft[i]!==draft[i].toUpperCase()?' joker':'');
+  b.textContent=showImage?'':draft[i].toUpperCase()||(i===112?'★':'');
+  b.setAttribute('aria-label',labelAt(i)+' '+(draft[i]||premiums[i]||'vide'));
+ });
+ $('#toggle').textContent=showImage?'Voir les lettres':'Voir la photo';
+ $('#horizontal').setAttribute('aria-pressed',String(axis===1));
+ $('#vertical').setAttribute('aria-pressed',String(axis===15));
+ const upcoming=nextCell();
+ if(upcoming>=0&&!showImage)cells[upcoming].classList.add('next');
+ $('#coord').textContent=labelAt(selection)+(oldBoard[selection]?' · fixe':'');
+ $('#blank').checked=draft[selection]!==draft[selection].toUpperCase();
+ $('#blank').disabled=!!oldBoard[selection];
+ $('#pad').querySelectorAll('button').forEach(b=>b.disabled=!!oldBoard[selection]);
+ if(hasPhoto)$('#compare').getContext('2d').drawImage(surface,selection%15*64,Math.floor(selection/15)*64,64,64,0,0,64,64);
+ score=baseline?{error:draft.includes('?')||!draft.some(Boolean)?'Vérifie les lettres du plateau de référence.':''}:evaluateBoard(oldBoard,draft);
+ if(draft.filter(Boolean).length>102)score={error:'Le plateau dépasse 102 lettres.'};
+ $('#feedback').textContent=score.error||(baseline?'Référence prête. Le score reste inchangé.':score.detail+' = '+score.points+' pts');
+ $('#commit').disabled=!!score.error;
+ $('#commit').textContent=baseline?'Mémoriser la grille':score.error?'Valider':'Valider · '+score.points+' pts';
+}
+$('#blank').onchange=()=>{
+ const ch=draft[selection];if(!ch||ch==='?')return;
+ draft[selection]=$('#blank').checked?ch.toLowerCase():ch.toUpperCase();paint();
+};
+for(const ch of alphabet+'⌫'){
+ const b=element('button',$('#pad'),ch);
+ b.onclick=()=>{
+  if(oldBoard[selection])return;
+  showImage=false;
+  draft[selection]=ch==='⌫'?'':$('#blank').checked?ch.toLowerCase():ch;
+  if(ch!=='⌫'){
+   const next=nextCell();
+   if(next>=0)selection=next;
+  }
+  paint();
+ };
+}
+$('#horizontal').onclick=()=>{axis=1;paint()};
+$('#vertical').onclick=()=>{axis=15;paint()};
+function nextCell(){
+ let next=step(selection,axis);
+ while(next>=0&&oldBoard[next])next=step(next,axis);
+ return next;
+}
+$('#toggle').onclick=()=>{showImage=!showImage;paint()};
+$('#clearNew').onclick=()=>{draft=oldBoard.slice();showImage=false;paint()};
+$('#commit').onclick=()=>{
+ if(score.error)return;
+ if(baseline){
+  const m=game.moves.slice().reverse().find(m=>!m.pass);m.board=draft.slice();delete m.bag;
+ }else{
+  game.moves.push({id:game.current,word:score.word,points:score.points,pass:false,board:draft.slice()});
+  game.current=(game.current+1)%game.names.length;
+ }
+ $('#turn').reset();studio.close();render();
+};
+</script>
+</body>
+</html>
